@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.18.0...v0.18.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **subject-binding:** offer the subject credential after a sign-in with another identity provider ([d027ef7](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/d027ef7007afe2255f2863b84bd5b7b8c0707fd1))
+
 ## [0.18.0](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.17.0...v0.18.0) (2026-11-27)
 
 
