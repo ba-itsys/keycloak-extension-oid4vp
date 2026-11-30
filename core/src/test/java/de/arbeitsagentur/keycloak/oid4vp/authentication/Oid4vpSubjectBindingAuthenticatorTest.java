@@ -17,60 +17,13 @@ package de.arbeitsagentur.keycloak.oid4vp.authentication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.arbeitsagentur.keycloak.oid4vp.domain.Oid4vpIdentityKey;
-import de.arbeitsagentur.keycloak.oid4vp.domain.PresentationType;
-import de.arbeitsagentur.keycloak.oid4vp.domain.VerifiedCredential;
-import de.arbeitsagentur.keycloak.oid4vp.util.Oid4vpMapperUtils;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
-import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext.ContextDataEntry;
 import org.keycloak.models.AuthenticationExecutionModel;
 import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.representations.idm.oid4vc.VerifiableCredentialOfferActionConfig;
 
 class Oid4vpSubjectBindingAuthenticatorTest {
-
-    private static final String SUBJECT = "Zm9vYmFyLXN1YmplY3Qtb2YtdGhlLXVzZXI";
-
-    @Test
-    void bindsAGeneratedSubjectLoginToTheUserWhoSignedIn() {
-        SerializedBrokeredIdentityContext brokeredContext = generatedSubjectContext("oid4vp-3f2c");
-
-        assertThat(Oid4vpSubjectBindingAuthenticator.bindsSubjectOf(brokeredContext))
-                .isTrue();
-        Oid4vpSubjectBindingAuthenticator.bind(brokeredContext, SUBJECT, "alice");
-
-        assertThat(brokeredContext.getId()).isEqualTo(Oid4vpIdentityKey.caseInsensitive(SUBJECT));
-        assertThat(brokeredContext.getBrokerUsername()).isEqualTo("alice");
-    }
-
-    @Test
-    void leavesALoginThatCarriedItsSubjectUntouched() {
-        SerializedBrokeredIdentityContext brokeredContext = new SerializedBrokeredIdentityContext();
-        brokeredContext.setId("identity-of-the-presented-subject");
-        brokeredContext.setBrokerUsername("subject-from-the-credential");
-
-        assertThat(Oid4vpSubjectBindingAuthenticator.bindsSubjectOf(brokeredContext))
-                .as("a login that identifies its user needs no binding")
-                .isFalse();
-    }
-
-    @Test
-    void theBoundIdentityIsTheOneTheIssuedCredentialWillReach() {
-        SerializedBrokeredIdentityContext brokeredContext = generatedSubjectContext("oid4vp-3f2c");
-        Oid4vpSubjectBindingAuthenticator.bind(brokeredContext, SUBJECT, "alice");
-
-        VerifiedCredential issuedCredential = new VerifiedCredential(
-                "employee",
-                "https://kc.example/realms/company",
-                "https://kc.example/badge",
-                Map.of("sub", SUBJECT),
-                PresentationType.SD_JWT);
-
-        assertThat(issuedCredential.generateCaseInsensitiveIdentityKey(SUBJECT)).isEqualTo(brokeredContext.getId());
-    }
 
     @Test
     void offersTheConfiguredCredentialAsTheConfiguredClient() {
@@ -98,7 +51,7 @@ class Oid4vpSubjectBindingAuthenticatorTest {
 
         assertThat(authenticator.getId()).isEqualTo("oid4vp-subject-binding");
         assertThat(authenticator.requiresUser())
-                .as("it binds the login to the user who signed in, so it needs that user")
+                .as("the offer goes to the signed in user")
                 .isTrue();
         assertThat(authenticator.isConfigurable()).isTrue();
         assertThat(authenticator.getRequirementChoices())
@@ -117,17 +70,5 @@ class Oid4vpSubjectBindingAuthenticatorTest {
                 .containsExactly(
                         Oid4vpSubjectCredentialOffer.CREDENTIAL_CONFIGURATION_ID,
                         Oid4vpSubjectCredentialOffer.OFFER_CLIENT_ID);
-    }
-
-    private static SerializedBrokeredIdentityContext generatedSubjectContext(String generatedSubject) {
-        SerializedBrokeredIdentityContext brokeredContext = new SerializedBrokeredIdentityContext();
-        brokeredContext.setId(Oid4vpIdentityKey.caseInsensitive(generatedSubject));
-        brokeredContext.setBrokerUsername(generatedSubject);
-        brokeredContext
-                .getContextData()
-                .put(
-                        Oid4vpMapperUtils.CONTEXT_GENERATED_SUBJECT_KEY,
-                        ContextDataEntry.create(String.class.getName(), generatedSubject));
-        return brokeredContext;
     }
 }

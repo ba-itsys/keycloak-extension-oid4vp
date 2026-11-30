@@ -418,6 +418,16 @@ class Oid4vpCallbackProcessorTest {
         assertThat(result.getUsername()).startsWith("oid4vp-");
         assertThat(result.getContextData().get(Oid4vpMapperUtils.CONTEXT_GENERATED_SUBJECT_KEY))
                 .isEqualTo(result.getContextData().get(Oid4vpMapperUtils.CONTEXT_SUBJECT_KEY));
+        String generatedSubject = (String) result.getContextData().get(Oid4vpMapperUtils.CONTEXT_GENERATED_SUBJECT_KEY);
+        VerifiedCredential issuedCredential = new VerifiedCredential(
+                "kc",
+                "https://kc.example",
+                "https://kc.example/badge",
+                Map.of("sub", generatedSubject),
+                PresentationType.SD_JWT);
+        assertThat(result.getId())
+                .as("Keycloak links this identity, and a credential issued with the generated subject resolves to it")
+                .isEqualTo(issuedCredential.generateCaseInsensitiveIdentityKey(generatedSubject));
     }
 
     @Test
