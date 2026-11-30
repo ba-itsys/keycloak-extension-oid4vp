@@ -140,8 +140,9 @@ public class Oid4vpIdentityProviderFactory extends AbstractIdentityProviderFacto
                         + "Keycloak issues itself. Requires 'Principal Attributes', which names the subject "
                         + "credentials that may be missing. The verifier then generates a pseudonymous subject, and "
                         + "the first broker login establishes which user it belongs to. Configure a first broker "
-                        + "login flow with 'idp-username-password-form' followed by 'oid4vp-subject-binding', which "
-                        + "binds the login to that user so the credential issued afterwards identifies them.")
+                        + "login flow with 'idp-username-password-form' followed by 'oid4vp-subject-binding', and "
+                        + "a post broker login flow with 'oid4vp-subject-binding'. 'oid4vp-subject-binding' offers "
+                        + "the user a credential that identifies them on the next login.")
                 .type(ProviderConfigProperty.BOOLEAN_TYPE)
                 .defaultValue("false")
                 .add()

@@ -101,20 +101,28 @@ offerClientId             = wallet-vci
 | `credentialConfigurationId` | Issuer credential configuration of the offer. Empty means no offer |
 | `offerClientId` | Client the offer addresses. The wallet requests the credential as this client |
 
-The first broker login flow must authenticate the user: `idp-username-password-form` followed by `oid4vp-subject-binding`, both required. The default flow creates a user when nothing matches, and a German PID matches nothing.
+Flows of the identity provider:
+
+| Flow | Executions |
+|------|------------|
+| First broker login flow | `idp-username-password-form` followed by `oid4vp-subject-binding`, both required. The default flow creates a user when nothing matches, and a German PID matches nothing |
+| Post broker login flow | `oid4vp-subject-binding`, required |
+
+The password page also lists the other identity providers. When the user signs in there with a provider they linked before, Keycloak skips the rest of the first broker login flow, links the wallet to that user and runs the post broker login flow, where `oid4vp-subject-binding` makes the offer. Without that flow, such a login gets no offer. After a password sign-in both `oid4vp-subject-binding` executions run, and the user gets one offer.
 
 | Presented | Result |
 |-----------|--------|
 | Both credentials | The employee credential's principal claim holds the account subject. Normal wallet login |
-| PID alone | The verifier generates a subject `oid4vp-<uuid>`. Keycloak runs the first broker login flow, and the user signs in with username and password. `oid4vp-subject-binding` sets the brokered identity to that user before Keycloak stores the link, entitles the user, and ends the login in the Keycloak credential offer required action |
+| PID alone | The verifier generates a subject `oid4vp-<uuid>`. Keycloak runs the first broker login flow, the user signs in with username and password or with another identity provider, and Keycloak links the subject to that user. `oid4vp-subject-binding` entitles the user to a credential with that subject and ends the login in the Keycloak credential offer required action |
 
 - The claim named in `principalAttributes` can be any claim the issuer writes the subject into. It must equal `claim.name` on the issuing mapper.
 - `oid4vp-bound-subject-mapper` writes the reference credential binding and a random subject `oid4vp-<uuid>`, so wallets and verifiers read nothing about the account.
 - The offer is bound to its login. Keycloak accepts the pre-authorized code only while that session is logged in and the user and password are unchanged.
 - Keycloak offers a credential only to an entitled user. The authenticator grants the entitlement and records the subject and reference credential binding on it. An entitlement granted by an administrator yields a credential that identifies nobody.
-- The authenticator offers on every login it binds, even for an entitled user. It only runs when the presentation carried no subject credential.
-- A user who lost the credential signs in with a password again and receives a replacement with a new random subject. The authenticator replaces the existing link, so the old credential no longer identifies the user.
-- The first broker login flow writes the link when it ends, before the wallet receives the credential.
+- The authenticator offers the credential on every login without the subject credential, even to an entitled user. Logins that carry the subject credential pass through.
+- A user who lost the credential signs in with a password again and receives a replacement with a new random subject. The authenticator in the first broker login flow removes the existing link, so the old credential no longer identifies the user.
+- A user who lost the credential and signs in with another identity provider gets Keycloak's "already linked" error. Keycloak allows one link per identity provider and user, and on this path no step removes the old link.
+- Keycloak writes the link when the first broker login flow ends, before the post broker login flow and before the wallet receives the credential. The username of the link is the generated subject.
 - The required action writes the link right after the presentation.
 - A user who skips the offer keeps a link that no credential carries. Their next login without the subject credential links a new random subject.
 
@@ -124,7 +132,7 @@ sequenceDiagram
     actor User
     participant Wallet
     participant Verifier as Keycloak OID4VP verifier
-    participant Broker as Keycloak first broker login
+    participant Broker as Keycloak broker login flows
     participant Issuer as Keycloak OID4VCI issuer
 
     rect rgb(245, 245, 245)
@@ -135,12 +143,12 @@ sequenceDiagram
     Verifier->>Verifier: Verify the PID against the trust material serving its credential type
     Verifier->>Verifier: Subject credential is missing, generate subject oid4vp-uuid
     Verifier->>Broker: Brokered identity of the generated subject
-    Broker->>User: Ask for username and password
-    User->>Broker: Sign in
-    Broker->>Broker: oid4vp-subject-binding sets the brokered identity to the identity of the user
+    Broker->>User: Show the password page with the other identity providers
+    User->>Broker: Sign in, with a password or another identity provider
+    Broker->>Broker: After a password sign-in, oid4vp-subject-binding removes the link of a lost credential
+    Broker->>Broker: Link the identity of the generated subject to the user
     Broker->>Broker: oid4vp-subject-binding entitles the user, recording the subject and the reference binding
     Broker->>Broker: oid4vp-subject-binding requests the credential offer required action
-    Broker->>Broker: Store the link with that identity
     Broker->>User: Show the credential offer
     User->>Wallet: Accept the offer
     Wallet->>Issuer: Redeem the pre-authorized code and request the credential
@@ -191,7 +199,7 @@ Both have the id `oid4vp-presentation` and ask for a presentation with the OID4V
 - Both use the same identity provider link as a login through that provider. A user linked by either can log in with the provider, and the other way round.
 - The mappers' session notes reach the authentication session, and the browser returns to the execution that asked.
 - A declined or rejected presentation shows the identity provider's error message.
-- For a presentation without the subject credential (`allowMissingSubjectCredential`), the required action and the authenticator in a registration flow act like the [subject binding authenticator](#keycloak-issued-subject-credential): they link a random subject and offer the credential configured with `credentialConfigurationId` and `offerClientId`.
+- For a presentation without the subject credential (`allowMissingSubjectCredential`), the required action and the authenticator in a registration flow work like a [PID-alone login](#keycloak-issued-subject-credential): they link a random subject and offer the credential configured with `credentialConfigurationId` and `offerClientId`.
 
 Identity provider without `principalAttributes`:
 
