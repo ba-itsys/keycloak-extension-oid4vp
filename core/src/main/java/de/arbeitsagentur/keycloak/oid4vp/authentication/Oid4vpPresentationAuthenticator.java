@@ -50,8 +50,7 @@ public class Oid4vpPresentationAuthenticator implements Authenticator {
         Optional<String> failure = Oid4vpPresentationSession.failure(authSession, execution);
         if (failure.isPresent()) {
             Oid4vpPresentationSession.clear(authSession);
-            context.failureChallenge(
-                    AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, errorPage(context, failure.get()));
+            refused(context, failure.get(), true);
             return;
         }
         Optional<Oid4vpPresentation> presentation = Oid4vpPresentationSession.result(authSession)
@@ -84,11 +83,32 @@ public class Oid4vpPresentationAuthenticator implements Authenticator {
                             null,
                             PresentationRefusedEvent.Refusal.USER_MISMATCH,
                             refusal.get()));
-            context.failureChallenge(AuthenticationFlowError.ACCESS_DENIED, errorPage(context, refusal.get()));
+            refused(context, refusal.get(), false);
             return;
         }
         context.getEvent().detail(Details.IDENTITY_PROVIDER, alias);
         context.success();
+    }
+
+    /**
+     * Ends the execution after the presentation failed or was refused. {@code failure} is true when no
+     * verified presentation came back, for example because the user cancelled in the wallet or the
+     * verification failed; it is false when {@link #verify} or {@link #identify} refused a verified
+     * presentation. The presentation is already cleared from the authentication session. A failure was
+     * reported as {@code PresentationFailedEvent}, a refusal as Keycloak event error and as {@code
+     * PresentationRefusedEvent}.
+     *
+     * <p>Shows Keycloak's error page with the message key as a failure challenge, with {@code
+     * IDENTITY_PROVIDER_ERROR} for a failure and {@code ACCESS_DENIED} for a refusal. A subclass can
+     * instead render its own form with {@code context.form()}: a form posted back to the execution
+     * starts a new presentation. It passes the form to {@code context.failureChallenge(...)} rather than
+     * {@code context.challenge(...)}, so Keycloak keeps counting the failed login, for example for
+     * brute force detection. It can call this method for the cases it leaves to the default.
+     */
+    protected void refused(AuthenticationFlowContext context, String messageKey, boolean failure) {
+        context.failureChallenge(
+                failure ? AuthenticationFlowError.IDENTITY_PROVIDER_ERROR : AuthenticationFlowError.ACCESS_DENIED,
+                errorPage(context, messageKey));
     }
 
     /**

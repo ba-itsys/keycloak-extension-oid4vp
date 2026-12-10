@@ -58,7 +58,7 @@ public class Oid4vpPresentationRequiredAction implements RequiredActionProvider 
         Optional<String> failure = Oid4vpPresentationSession.failure(authSession, execution);
         if (failure.isPresent()) {
             Oid4vpPresentationSession.clear(authSession);
-            context.challenge(errorPage(context, failure.get()));
+            refused(context, failure.get(), true);
             return;
         }
         Optional<Oid4vpPresentation> presentation = Oid4vpPresentationSession.result(authSession)
@@ -86,7 +86,7 @@ public class Oid4vpPresentationRequiredAction implements RequiredActionProvider 
                             null,
                             PresentationRefusedEvent.Refusal.USER_MISMATCH,
                             refusal.get()));
-            context.challenge(errorPage(context, refusal.get()));
+            refused(context, refusal.get(), false);
             return;
         }
         context.getEvent().detail(Details.IDENTITY_PROVIDER, alias);
@@ -96,6 +96,25 @@ public class Oid4vpPresentationRequiredAction implements RequiredActionProvider 
     @Override
     public void processAction(RequiredActionContext context) {
         requiredActionChallenge(context);
+    }
+
+    /**
+     * Ends the action after the presentation failed or was refused. {@code failure} is true when no
+     * verified presentation came back, for example because the user cancelled in the wallet or the
+     * verification failed; it is false when {@link #verify} or {@link #link} refused a verified
+     * presentation, for example with {@code oid4vpPresentationOtherUser} for an identity linked to
+     * another user. The presentation is already cleared from the authentication session. A failure was
+     * reported as {@code PresentationFailedEvent}, a refusal as Keycloak event error and as {@code
+     * PresentationRefusedEvent}.
+     *
+     * <p>Shows Keycloak's error page with the message key. A subclass can instead render its own form
+     * with {@code context.form()}: a form posted back to the action starts a new presentation. In an
+     * application initiated action that the client does not enforce, a form field {@code cancel-aia}
+     * makes Keycloak end the action and return {@code kc_action_status=cancelled} to the client. A
+     * subclass calls this method for the cases it leaves to the default.
+     */
+    protected void refused(RequiredActionContext context, String messageKey, boolean failure) {
+        context.challenge(errorPage(context, messageKey));
     }
 
     // Decides whether the presentation completes the action. Returns the message key of a refusal, or empty.

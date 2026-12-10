@@ -215,6 +215,7 @@ Extension points:
 | `Oid4vpPresentationSession.start(...)` | A custom provider starts a presentation |
 | `verify(...)` | Derived `Oid4vpPresentationAuthenticator` and `Oid4vpPresentationRequiredAction` decide whether a verified presentation completes the execution |
 | `identify(...)`, `link(...)`, `identityLinks(...)` | Derived implementations change how users are found and linked |
+| `refused(context, messageKey, failure)` | Derived implementations decide what follows a failed or refused presentation. `failure` is true when no verified presentation came back, for example after a cancel in the wallet, and false when `verify`, `identify` or `link` refused one, for example with `oid4vpPresentationOtherUser`. The default shows Keycloak's error page. An override can render its own form with `context.form()`, and a form posted back starts a new presentation. In the authenticator, an override passes the form to `context.failureChallenge(...)`, so Keycloak keeps counting the failed login, for example for brute force detection. In the required action's form, a field `cancel-aia` ends an application initiated action the client does not enforce, and the client receives `kc_action_status=cancelled` |
 
 ### Logins Without a Subject Claim
 
