@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.18.1...v0.19.0) (2026-12-10)
+
+
+### Features
+
+* **oid4vp:** let subclasses handle a failed or refused presentation ([0b7172d](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/0b7172dd31d52f9ccaf8b6f046c58232655588dc))
+
+
+### Dependencies
+
+* **deps-dev:** bump com.microsoft.playwright:playwright ([480b26b](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/480b26b9dab11b43e55228f9642a5d53118fd868))
+
 ## [0.18.1](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.18.0...v0.18.1) (2026-11-30)
 
 
