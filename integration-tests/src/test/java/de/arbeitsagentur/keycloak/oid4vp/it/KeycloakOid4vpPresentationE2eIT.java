@@ -258,6 +258,23 @@ class KeycloakOid4vpPresentationE2eIT extends AbstractOid4vpE2eTest {
                 .containsEntry(Oid4vpEventDetails.REFUSAL, "USER_MISMATCH");
     }
 
+    @Test
+    void requiredActionShowsTheWalletsDecline() {
+        flow.navigateToLoginPage(Map.of("kc_action", Oid4vpPresentationRequiredAction.PROVIDER_ID));
+        loginWithPassword(ALICE);
+        String walletUrl = flow.getSameDeviceWalletUrl();
+
+        wallet().client().setNextError("access_denied", "User denied consent");
+        try {
+            page.navigate(flow.submitToWallet(walletUrl).redirectUri());
+        } finally {
+            wallet().client().clearNextError();
+        }
+
+        assertErrorPage("The presentation was cancelled in the wallet.");
+        assertThat(links(ALICE)).isEmpty();
+    }
+
     /**
      * The authenticator links the wallet to a user registered in the same flow, and the flow continues
      * with the steps after it, here a second presentation of another identity provider.
