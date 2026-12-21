@@ -45,6 +45,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import org.apache.http.HttpStatus;
+import org.apache.http.ProtocolException;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpUriRequest;
+import org.apache.http.client.protocol.HttpClientContext;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.DefaultRedirectStrategy;
 import org.jboss.logging.Logger;
 import org.keycloak.common.VerificationException;
 import org.keycloak.common.crypto.CryptoIntegration;
@@ -80,6 +88,7 @@ public class CrlVerifier {
     private static final String EXECUTOR = "oid4vp-crl-refresh";
     private static final int MAX_CACHE_ENTRIES = 256;
     private static final int MAX_CRL_BYTES = 16 * 1024 * 1024;
+    private static final int MAX_REDIRECTS = 5;
     private static final Duration MAX_DOWNLOAD_TIME = Duration.ofSeconds(30);
     private static final Duration FIRST_FETCH_WAIT = Duration.ofSeconds(3);
     private static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
@@ -413,9 +422,35 @@ public class CrlVerifier {
     }
 
     byte[] fetchCrl(KeycloakSession session, String url) throws IOException {
-        try (InputStream body = session.getProvider(HttpClientProvider.class).getInputStream(url)) {
-            return readCrl(body, Instant.now().plus(MAX_DOWNLOAD_TIME));
+        return download(session.getProvider(HttpClientProvider.class).getHttpClient(), url);
+    }
+
+    // Follows permanent redirects itself, because the HTTP client of Keycloak follows none by default.
+    static byte[] download(CloseableHttpClient client, String url) throws IOException {
+        Instant deadline = Instant.now().plus(MAX_DOWNLOAD_TIME);
+        HttpClientContext context = HttpClientContext.create();
+        HttpUriRequest request = new HttpGet(url);
+        for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+            if (Instant.now().isAfter(deadline)) {
+                throw new IOException("CRL download exceeds " + MAX_DOWNLOAD_TIME);
+            }
+            try (CloseableHttpResponse response = client.execute(request, context)) {
+                int status = response.getStatusLine().getStatusCode();
+                if (status == HttpStatus.SC_MOVED_PERMANENTLY
+                        || status == DefaultRedirectStrategy.SC_PERMANENT_REDIRECT) {
+                    request = DefaultRedirectStrategy.INSTANCE.getRedirect(request, response, context);
+                    continue;
+                }
+                if (status / 100 != 2 || response.getEntity() == null) {
+                    throw new IOException(request.getURI() + " answered HTTP " + status);
+                }
+                // Leaves the stream open, because closing it reads the rest of an oversized body.
+                return readCrl(response.getEntity().getContent(), deadline);
+            } catch (ProtocolException e) {
+                throw new IOException(e.getMessage(), e);
+            }
         }
+        throw new IOException(url + " answered with more than " + MAX_REDIRECTS + " redirects");
     }
 
     // Enforces a deadline for the whole download, because the socket timeout limits a single read.

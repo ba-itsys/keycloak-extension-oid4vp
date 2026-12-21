@@ -35,19 +35,26 @@ public final class TestCrlServer implements AutoCloseable {
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final byte[] crl;
     private final boolean hang;
+    private final String location;
 
     public TestCrlServer(byte[] crl) throws IOException {
-        this(crl, false);
+        this(crl, false, null);
     }
 
     // Answers no request until the server closes.
     public static TestCrlServer hanging() throws IOException {
-        return new TestCrlServer(new byte[0], true);
+        return new TestCrlServer(new byte[0], true, null);
     }
 
-    private TestCrlServer(byte[] crl, boolean hang) throws IOException {
+    // Answers every request with a permanent redirect to the location.
+    public static TestCrlServer redirectingTo(String location) throws IOException {
+        return new TestCrlServer(new byte[0], false, location);
+    }
+
+    private TestCrlServer(byte[] crl, boolean hang, String location) throws IOException {
         this.crl = crl;
         this.hang = hang;
+        this.location = location;
         server = HttpServer.create(new InetSocketAddress("0.0.0.0", 0), 0);
         server.createContext(PATH, this::respond);
         server.setExecutor(executor);
@@ -77,6 +84,12 @@ public final class TestCrlServer implements AutoCloseable {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            return;
+        }
+        if (location != null) {
+            exchange.getResponseHeaders().add("Location", location);
+            exchange.sendResponseHeaders(301, -1);
+            exchange.close();
             return;
         }
         exchange.getResponseHeaders().add("Content-Type", "application/pkix-crl");

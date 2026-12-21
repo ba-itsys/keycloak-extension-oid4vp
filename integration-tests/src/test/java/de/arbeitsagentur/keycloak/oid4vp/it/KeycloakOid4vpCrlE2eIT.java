@@ -137,6 +137,31 @@ class KeycloakOid4vpCrlE2eIT extends AbstractOid4vpE2eTest {
     }
 
     @Test
+    void crlBehindAPermanentRedirectFromHttpToHttpsRejectsARevokedCertificate() throws Exception {
+        CredentialCertificate signer = signingCertificate();
+        String crlPath = wallet.client().revokeCertificate(signer.certificate()).crlPath();
+        try (TestTrustListServer trustList = rootCaTrustList();
+                TestCrlServer redirect =
+                        TestCrlServer.redirectingTo(wallet.container().getHttpsBaseUrl() + crlPath)) {
+            setTrustIdpConfig(Map.of(
+                    EtsiTrustListIdentityProviderConfig.TRUST_LIST_URL,
+                    trustList.url(),
+                    EtsiTrustListIdentityProviderConfig.CRL_ENDPOINT,
+                    redirect.url()));
+
+            reset();
+            flow.navigateToLoginPage();
+            flow.clickOid4vpIdpButton();
+            var walletResponse = flow.submitToWallet(flow.getSameDeviceWalletUrl());
+
+            assertLoginFailed(walletResponse, "issuer certificate has been revoked");
+            assertThat(redirect.downloads()).isEqualTo(1);
+        } finally {
+            wallet.client().undoCertificateRevocation(signer.serial());
+        }
+    }
+
+    @Test
     void hangingCrlEndpointLetsTheLoginPassAfterTheBoundedWait() throws Exception {
         try (TestTrustListServer trustList = rootCaTrustList();
                 TestCrlServer crl = TestCrlServer.hanging()) {
