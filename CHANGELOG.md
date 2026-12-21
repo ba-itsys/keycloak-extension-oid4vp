@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.1](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.19.0...v0.19.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* follow redirects when loading CRLs ([2a20363](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/2a20363bdf1c615f0037ce391b9279f846a8e7f5))
+
+
+### Dependencies
+
+* **deps-dev:** bump org.apache.httpcomponents.client5:httpclient5 ([fddd36b](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/fddd36bd362a2093f67a967dfb7b0743b2bc0370))
+* **deps-dev:** bump org.apache.maven.plugins:maven-failsafe-plugin ([819aa36](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/819aa367e42f425f0c3cc4b2ffc959172f848f68))
+* **deps:** bump org.apache.maven.plugins:maven-surefire-plugin ([0414d85](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/0414d857d1b8121cccc30ec6580bd4032e6fd998))
+
 ## [0.19.0](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.18.1...v0.19.0) (2026-12-10)
 
 
