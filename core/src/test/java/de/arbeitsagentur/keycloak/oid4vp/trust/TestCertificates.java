@@ -117,6 +117,22 @@ public final class TestCertificates {
                 now.plus(365, ChronoUnit.DAYS));
     }
 
+    public static X509Certificate selfSignedTlsServer(KeyPair keyPair, String host) throws Exception {
+        Instant now = Instant.now();
+        X500Principal subject = new X500Principal("CN=" + host);
+        JcaX509v3CertificateBuilder builder = new JcaX509v3CertificateBuilder(
+                subject,
+                BigInteger.valueOf(System.nanoTime()),
+                Date.from(now.minus(1, ChronoUnit.DAYS)),
+                Date.from(now.plus(1, ChronoUnit.DAYS)),
+                subject,
+                keyPair.getPublic());
+        builder.addExtension(
+                Extension.subjectAlternativeName, false, new GeneralNames(new GeneralName(GeneralName.dNSName, host)));
+        ContentSigner signer = new JcaContentSignerBuilder("SHA256withECDSA").build(keyPair.getPrivate());
+        return new JcaX509CertificateConverter().getCertificate(builder.build(signer));
+    }
+
     private static X509Certificate issue(
             KeyPair subjectKeyPair,
             KeyPair issuerKeyPair,
