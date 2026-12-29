@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.19.2](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.19.1...v0.19.2) (2026-12-29)
+
+
+### Dependencies
+
+* **deps-dev:** bump com.microsoft.playwright:playwright ([1d756c1](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/1d756c1f485cf2587bc8dd9283db16eede6a948a))
+* **deps-dev:** bump org.apache.httpcomponents.client5:httpclient5 ([41a3471](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/41a34712a86e61a74cd36f11e10f2f563769ab90))
+* **deps:** bump ch.qos.logback:logback-classic from 1.6.8 to 1.6.10 ([cd8d9e0](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/cd8d9e03a62b9fe7df17e3142c5d8c26bbf16650))
+* **deps:** bump org.apache.maven.plugins:maven-source-plugin ([4ca5da2](https://github.com/ba-itsys/keycloak-extension-oid4vp/commit/4ca5da20711feb36176ea975184b119a063d879a))
+
 ## [0.19.1](https://github.com/ba-itsys/keycloak-extension-oid4vp/compare/v0.19.0...v0.19.1) (2026-12-21)
 
 
